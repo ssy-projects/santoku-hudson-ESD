@@ -207,7 +207,7 @@ footer{text-align:center;padding:20px;font-size:10px;color:var(--muted);border-t
 
   <div class="kpi-grid" id="kpi-grid"></div>
   <div class="rate-banner">
-    <div class="rb-title">Hire rate build — BPI82 FFA basis to proposed all-in extension rate</div>
+    <div class="rb-title">Hire rate build — BPI82 FFA (basis 5%) to proposed all-in extension rate</div>
     <div class="rb-steps" id="rate-steps"></div>
   </div>
   <div class="two-col">
@@ -261,11 +261,7 @@ footer{text-align:center;padding:20px;font-size:10px;color:var(--muted);border-t
       <div class="inp-note">Owner's vessel-specific premium applied above the average BPI82 FFA forward curve</div>
       <input type="range" id="sl-prem" min="0" max="30" step="1" value="6" oninput="upd()">
     </div>
-    <div class="inp-card">
-      <div class="inp-top"><span class="inp-lbl">Broker commission (%)</span><span class="inp-val" id="lbl-brok">1.25%</span></div>
-      <div class="inp-note">SSY brokerage deducted from gross hire to arrive at net rate to owner</div>
-      <input type="range" id="sl-brok" min="0" max="3" step="0.25" value="1.25" oninput="upd()">
-    </div>
+
     <div class="inp-card">
       <div class="inp-top"><span class="inp-lbl">Off-hire allowance (days/yr)</span><span class="inp-val" id="lbl-offhire">5 days</span></div>
       <div class="inp-note">Estimated off-hire deducted from annual hire days for income calculation</div>
@@ -295,8 +291,8 @@ footer{text-align:center;padding:20px;font-size:10px;color:var(--muted);border-t
   <div class="sec-lbl">Hire days per year <span class="pill pill-blue">General</span></div>
   <div class="ffa-grid" id="days-grid"></div>
 
-  <div class="sec-lbl">BPI82 FFA reference rates (USD/day gross) <span class="pill pill-blue">Market</span></div>
-  <div class="sec-desc">Cal year BPI82 FFA forward rates used as the market reference basis for constructing the proposed hire rate.</div>
+  <div class="sec-lbl">BPI82 FFA reference rates (USD/day) <span class="pill pill-blue">Market</span></div>
+  <div class="sec-desc">Cal year BPI82 FFA forward rates used as the market reference basis for constructing the proposed hire rate. BPI82 is quoted basis 5% total commissions.</div>
   <div class="ffa-grid" id="ffa-grid"></div>
 
 </div>
@@ -377,7 +373,9 @@ function calc(){
   const esdSplit   = sv('sl-esdsplit')/100;
   const extYrs     = Math.round(sv('sl-ext'))||3;
   const prem       = sv('sl-prem')/100;
-  const brok       = sv('sl-brok')/100;
+  const addrComm   = 0.0375; // 3.75% address commission
+  const ssyComm    = 0.0125; // 1.25% SSY brokerage
+  const brok       = addrComm + ssyComm; // 5.00% total
   const offhire    = sv('sl-offhire');
   const tdays      = sv('sl-tdays');
   const trate      = sv('sl-trate');
@@ -431,7 +429,7 @@ function calc(){
   const paybackMths    = annEsdRec>0 ? (chartererEsdCost/annEsdRec)*12 : null;
 
   return{
-    esdCost,esdSplit,chartererEsdCost,extYrs,prem,brok,offhire,tdays,trate,
+    esdCost,esdSplit,chartererEsdCost,extYrs,prem,brok,addrComm,ssyComm,offhire,tdays,trate,
     ffas,hireDays,totalDays,
     avgFFA,marketBaseTCRaw,marketBaseTC,rateDiff,optValForgone,dailyDiscount,
     discBaseTCRaw,discBaseTC,esdPerDay,allInGrossRaw,allInGross,netHire,
@@ -450,7 +448,6 @@ function upd(){
   document.getElementById('lbl-esdsplit').textContent=Math.round(c.esdSplit*100)+'%';
   document.getElementById('lbl-ext').textContent=c.extYrs+' yr'+(c.extYrs!==1?'s':'');
   document.getElementById('lbl-prem').textContent=Math.round(c.prem*100)+'%';
-  document.getElementById('lbl-brok').textContent=(c.brok*100).toFixed(2)+'%';
   document.getElementById('lbl-offhire').textContent=c.offhire+' days';
   document.getElementById('lbl-tdays').textContent=c.tdays+' days';
   document.getElementById('lbl-trate').textContent=fmtDay(c.trate);
@@ -487,7 +484,7 @@ function upd(){
     <div class="rb-step">
       <div class="rb-label">Avg BPI82 FFA</div>
       <div class="rb-val">${fmtDay(c.avgFFA)}</div>
-      <div class="rb-sub">${ffaStr}</div>
+      <div class="rb-sub">Basis 5% — ${ffaStr}</div>
     </div>
     <div class="rb-arrow">+</div>
     <div class="rb-step">
@@ -532,7 +529,8 @@ function upd(){
     <div class="sr"><span class="l">Discounted base TC (rounded to $50)</span><span class="v">${fmtDay(c.discBaseTC)}</span></div>
     <div class="sr esd-r"><span class="l">ESD spread — charterers' ${Math.round(c.esdSplit*100)}% share</span><span class="v">+ ${fmtDay(c.esdPerDay)}</span></div>
     <div class="sr"><span class="l">Proposed all-in gross hire</span><span class="v">${fmtDay(c.allInGross)}</span></div>
-    <div class="sr"><span class="l">Broker commission (${(c.brok*100).toFixed(2)}%)</span><span class="v">− ${fmtDay(c.allInGross*c.brok)}</span></div>
+    <div class="sr"><span class="l">Address commission (3.75%)</span><span class="v">− ${fmtDay(c.allInGross*c.addrComm)}</span></div>
+    <div class="sr"><span class="l">SSY brokerage (1.25%)</span><span class="v">− ${fmtDay(c.allInGross*c.ssyComm)}</span></div>
     <div class="sr tot"><span>Net hire rate (to owner)</span><span>${fmtDay(c.netHire)}</span></div>
     <div class="leg-div"></div>`;
   c.yrs.forEach(r=>{
